@@ -1,0 +1,17 @@
+{
+	"servers": {
+		"Personal Website MCP": {
+			"type": "stdio",
+			"command": "/Users/sairamsuresh/Projects/personal-website-mcp/.venv/bin/python3.13",
+			"args": [
+				"-m",
+				"www_admin_mcp.server",
+				"--api-base-url",
+				"https://admin.sairamsuresh.is-a.dev",
+				"--transport",
+				"stdio"
+			]
+		}
+	},
+	"inputs": []
+}
