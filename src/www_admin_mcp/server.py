@@ -84,6 +84,104 @@ class AdminApiClient:
 
         return await self._request("POST", f"/drafts/{clean_section}", json=draft)
 
+    async def list_drafts(self, section: str) -> list[dict[str, Any]]:
+        clean_section = section.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+
+        return await self._request("GET", f"/drafts/{clean_section}")
+
+    async def update_draft(self, section: str, draft_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        clean_section = section.strip()
+        clean_id = draft_id.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+        if not clean_id:
+            raise ValueError("draft_id is required")
+
+        if not isinstance(updates, dict) or not updates:
+            raise ValueError("updates must be a non-empty object")
+
+        if _contains_publish_intent(updates):
+            raise ValueError("publish-like payloads are not allowed in this MCP server")
+
+        return await self._request("PUT", f"/drafts/{clean_section}/{clean_id}", json=updates)
+
+    async def list_blog_posts(self) -> list[dict[str, Any]]:
+        return await self._request("GET", "/blog-posts")
+
+    async def update_blog_post(self, post_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        clean_id = post_id.strip()
+        if not clean_id:
+            raise ValueError("post_id is required")
+
+        if not isinstance(updates, dict) or not updates:
+            raise ValueError("updates must be a non-empty object")
+
+        if _contains_publish_intent(updates):
+            raise ValueError("publish-like payloads are not allowed in this MCP server")
+
+        return await self._request("PUT", f"/blog-posts/{clean_id}", json=updates)
+
+    async def list_flat_items(self, section: str) -> list[dict[str, Any]]:
+        clean_section = section.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+
+        return await self._request("GET", f"/flat/{clean_section}")
+
+    async def update_flat_item(self, section: str, item_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        clean_section = section.strip()
+        clean_id = item_id.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+        if not clean_id:
+            raise ValueError("item_id is required")
+
+        if not isinstance(updates, dict) or not updates:
+            raise ValueError("updates must be a non-empty object")
+
+        if _contains_publish_intent(updates):
+            raise ValueError("publish-like payloads are not allowed in this MCP server")
+
+        return await self._request("PUT", f"/flat/{clean_section}/{clean_id}", json=updates)
+
+    async def list_years(self, section: str) -> list[dict[str, Any]]:
+        clean_section = section.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+
+        return await self._request("GET", f"/years/{clean_section}")
+
+    async def list_year_items(self, section: str, year: str) -> list[dict[str, Any]]:
+        clean_section = section.strip()
+        clean_year = year.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+        if not clean_year:
+            raise ValueError("year is required")
+
+        return await self._request("GET", f"/years/{clean_section}/{clean_year}/items")
+
+    async def update_year_item(self, section: str, year: str, item_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+        clean_section = section.strip()
+        clean_year = year.strip()
+        clean_id = item_id.strip()
+        if not clean_section:
+            raise ValueError("section is required")
+        if not clean_year:
+            raise ValueError("year is required")
+        if not clean_id:
+            raise ValueError("item_id is required")
+
+        if not isinstance(updates, dict) or not updates:
+            raise ValueError("updates must be a non-empty object")
+
+        if _contains_publish_intent(updates):
+            raise ValueError("publish-like payloads are not allowed in this MCP server")
+
+        return await self._request("PUT", f"/years/{clean_section}/{clean_year}/items/{clean_id}", json=updates)
+
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         url = f"{self.api_base_url}{path}"
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -109,15 +207,16 @@ def _api_client() -> AdminApiClient:
     return AdminApiClient(_api_base_url)
 
 
-async def _create_section_draft(section: str, draft: dict[str, Any]) -> dict[str, Any]:
-    try:
-        result = await _api_client().create_draft(section=section, draft=draft)
-        return {
-            "ok": True,
-            "api_base_url": _api_base_url,
-            "result": result,
-        }
-    except ValueError as exc:
+def _wrap_api_call_result(result: Any) -> dict[str, Any]:
+    return {
+        "ok": True,
+        "api_base_url": _api_base_url,
+        "result": result,
+    }
+
+
+def _wrap_api_call_error(exc: Exception) -> dict[str, Any]:
+    if isinstance(exc, ValueError):
         return {
             "ok": False,
             "api_base_url": _api_base_url,
@@ -126,7 +225,7 @@ async def _create_section_draft(section: str, draft: dict[str, Any]) -> dict[str
                 "status_code": 400,
             },
         }
-    except ApiError as exc:
+    elif isinstance(exc, ApiError):
         return {
             "ok": False,
             "api_base_url": _api_base_url,
@@ -136,7 +235,7 @@ async def _create_section_draft(section: str, draft: dict[str, Any]) -> dict[str
                 "payload": exc.payload,
             },
         }
-    except Exception as exc:  # pragma: no cover - defensive fallback
+    else:  # pragma: no cover - defensive fallback
         return {
             "ok": False,
             "api_base_url": _api_base_url,
@@ -145,6 +244,14 @@ async def _create_section_draft(section: str, draft: dict[str, Any]) -> dict[str
                 "status_code": 500,
             },
         }
+
+
+async def _create_section_draft(section: str, draft: dict[str, Any]) -> dict[str, Any]:
+    try:
+        result = await _api_client().create_draft(section=section, draft=draft)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
 
 
 @mcp.tool()
@@ -284,27 +391,132 @@ async def create_achievements_draft(
 
 
 @mcp.tool()
+async def list_drafts(section: str) -> dict[str, Any]:
+    """List all drafts for a given section (e.g., 'blog-posts', 'projects', 'certifications'). Returns drafts ordered by _updatedAt descending."""
+    try:
+        result = await _api_client().list_drafts(section=section)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def update_draft(section: str, draft_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+    """Update an existing draft in a given section. Pass only the fields you want to change. _updatedAt is automatically set."""
+    try:
+        result = await _api_client().update_draft(section=section, draft_id=draft_id, updates=updates)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def list_blog_posts() -> dict[str, Any]:
+    """List all published blog posts ordered by date descending."""
+    try:
+        result = await _api_client().list_blog_posts()
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def update_blog_post(post_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+    """Update an existing published blog post. Pass only the fields you want to change (e.g., title, content, date)."""
+    try:
+        result = await _api_client().update_blog_post(post_id=post_id, updates=updates)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def list_flat_items(section: str) -> dict[str, Any]:
+    """List all items in a flat section (social-links, schools, events, certifications, projects). Returns items ordered by 'order' field ascending."""
+    try:
+        result = await _api_client().list_flat_items(section=section)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def update_flat_item(section: str, item_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+    """Update an existing item in a flat section. Pass only the fields you want to change."""
+    try:
+        result = await _api_client().update_flat_item(section=section, item_id=item_id, updates=updates)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def list_years(section: str) -> dict[str, Any]:
+    """List all year documents in a year-grouped section (service-learning, achievements). Returns years ordered by 'order' field ascending."""
+    try:
+        result = await _api_client().list_years(section=section)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def list_year_items(section: str, year: str) -> dict[str, Any]:
+    """List all items for a specific year in a year-grouped section. Returns items ordered by 'order' field ascending."""
+    try:
+        result = await _api_client().list_year_items(section=section, year=year)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
+async def update_year_item(section: str, year: str, item_id: str, updates: dict[str, Any]) -> dict[str, Any]:
+    """Update an existing item in a year-grouped section. Pass only the fields you want to change."""
+    try:
+        result = await _api_client().update_year_item(section=section, year=year, item_id=item_id, updates=updates)
+        return _wrap_api_call_result(result)
+    except Exception as exc:
+        return _wrap_api_call_error(exc)
+
+
+@mcp.tool()
 def get_server_config() -> dict[str, Any]:
-    """Return the active server configuration and restricted capability summary."""
+    """Return the active server configuration and capability summary."""
     return {
         "ok": True,
         "api_base_url": _api_base_url,
-        "capabilities": [
-            "create_blog_post_draft",
-            "create_projects_draft",
-            "create_experience_draft",
-            "create_education_draft",
-            "create_certifications_draft",
-            "create_achievements_draft",
-        ],
-        "restricted_operations": [
-            "publish_draft",
-            "blog_posts_create",
-            "blog_posts_update",
-            "blog_posts_delete",
-            "flat_create",
-            "years_create",
-        ],
+        "capabilities": {
+            "drafts": [
+                "list_drafts",
+                "create_blog_post_draft",
+                "create_projects_draft",
+                "create_experience_draft",
+                "create_education_draft",
+                "create_certifications_draft",
+                "create_achievements_draft",
+                "update_draft",
+            ],
+            "blog_posts": [
+                "list_blog_posts",
+                "update_blog_post",
+            ],
+            "flat_sections": [
+                "list_flat_items",
+                "update_flat_item",
+            ],
+            "year_sections": [
+                "list_years",
+                "list_year_items",
+                "update_year_item",
+            ],
+        },
+        "supported_sections": {
+            "flat": ["social-links", "schools", "events", "certifications", "projects"],
+            "years": ["service-learning", "achievements"],
+            "blog": ["blog-posts"],
+        },
+        "note": "Publishing and deletion capabilities are not available in this MCP server. All deletions must be performed via the admin UI.",
     }
 
 

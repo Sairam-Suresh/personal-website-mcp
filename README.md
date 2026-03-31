@@ -1,30 +1,47 @@
-# www-admin Drafts MCP Server (Python + FastMCP)
+# www-admin MCP Server (Python + FastMCP)
 
-This project provides a Python FastMCP server that implements only draft creation for the `www-admin` API.
+This project provides a Python FastMCP server that implements read, create, and update operations for the `www-admin` API across all sections.
 
-Scope is intentionally restricted to:
-- `POST /api/drafts/:section`
-- Blog post drafts are written to section `blog-posts`.
-
-The server does not expose publishing capabilities and rejects publish-like payloads.
+The server does not expose publishing or deletion capabilities and rejects publish-like payloads.
 
 ## What this MCP server allows
 
-- Create section-specific drafts with dedicated tools:
+### Draft Operations
+- **Create** section-specific drafts with dedicated tools:
   - `create_blog_post_draft`
   - `create_projects_draft`
   - `create_experience_draft`
   - `create_education_draft`
   - `create_certifications_draft`
   - `create_achievements_draft`
-- Read active config and restrictions (`get_server_config` tool)
+- **List** all drafts in a section: `list_drafts(section)`
+- **Update** existing drafts: `update_draft(section, draft_id, updates)`
+
+### Blog Posts
+- **List** all published blog posts: `list_blog_posts()`
+- **Update** existing blog posts: `update_blog_post(post_id, updates)`
+
+### Flat Sections
+Works with: `social-links`, `schools`, `events`, `certifications`, `projects`
+- **List** all items: `list_flat_items(section)`
+- **Update** items: `update_flat_item(section, item_id, updates)`
+
+### Year-Grouped Sections
+Works with: `service-learning`, `achievements`
+- **List** years: `list_years(section)`
+- **List** items in a year: `list_year_items(section, year)`
+- **Update** year items: `update_year_item(section, year, item_id, updates)`
+
+### Configuration
+- Read active config: `get_server_config()`
 
 ## What this MCP server blocks
 
-- No blog publish endpoints
-- No blog update/delete endpoints
-- No years/flat creation endpoints
-- Payloads containing publish intent (for example `published: true` or `status: "published"`) are rejected
+- No direct publishing capabilities (must use admin UI)
+- No deletion capabilities (must use admin UI)
+- No direct creation of published items (create drafts instead)
+- No year/flat document creation (structure managed via admin UI)
+- Payloads containing publish intent (e.g., `published: true` or `status: "published"`) are rejected
 
 ## Install
 
@@ -86,13 +103,31 @@ Priority order:
 
 ## MCP tools
 
+### Draft Operations
 - `create_blog_post_draft(title, content, excerpt?, tags?, cover_image_url?, slug_hint?)`
 - `create_projects_draft(name, short_description, details, tech_stack?, repo_url?, live_url?)`
 - `create_experience_draft(company, role, start_date, end_date?, location?, highlights?)`
 - `create_education_draft(institution, degree, field_of_study, start_year, end_year?, notes?)`
 - `create_certifications_draft(name, issuer, issue_date, credential_id?, credential_url?)`
 - `create_achievements_draft(title, description, date?, source?)`
-- `get_server_config()`
+- `list_drafts(section)` - List all drafts in a section
+- `update_draft(section, draft_id, updates)` - Update an existing draft
+
+### Blog Posts
+- `list_blog_posts()` - List all published blog posts
+- `update_blog_post(post_id, updates)` - Update a published blog post
+
+### Flat Sections
+- `list_flat_items(section)` - List items in flat sections (social-links, schools, events, certifications, projects)
+- `update_flat_item(section, item_id, updates)` - Update a flat section item
+
+### Year-Grouped Sections
+- `list_years(section)` - List years in year-grouped sections (service-learning, achievements)
+- `list_year_items(section, year)` - List items for a specific year
+- `update_year_item(section, year, item_id, updates)` - Update a year item
+
+### Configuration
+- `get_server_config()` - Get server configuration and capabilities
 
 Success response shape:
 
