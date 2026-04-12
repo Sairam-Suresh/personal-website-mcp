@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+www_admin_mcp/__init__.py
+www_admin_mcp/server.py
+www_admin_mcp.egg-info/PKG-INFO
+www_admin_mcp.egg-info/SOURCES.txt
+www_admin_mcp.egg-info/dependency_links.txt
+www_admin_mcp.egg-info/entry_points.txt
+www_admin_mcp.egg-info/requires.txt
+www_admin_mcp.egg-info/top_level.txt

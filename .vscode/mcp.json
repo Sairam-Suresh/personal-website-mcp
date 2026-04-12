@@ -2,15 +2,11 @@
 	"servers": {
 		"Personal Website MCP": {
 			"type": "stdio",
-			"command": "/Users/sairamsuresh/Projects/personal-website-mcp/.venv/bin/python3.13",
-			"args": [
-				"-m",
-				"www_admin_mcp.server",
-				"--api-base-url",
-				"https://admin.sairamsuresh.is-a.dev",
-				"--transport",
-				"stdio"
-			]
+			"command": "/home/coder/.local/bin/www-admin-mcp",
+			"env": {
+				"WWW_ADMIN_API_BASE_URL": "https://admin.sairamsuresh.is-a.dev/api",
+				"WWW_ADMIN_DRAFTS_ONLY": "true"
+			}
 		}
 	},
 	"inputs": []

@@ -1,0 +1,2 @@
+[console_scripts]
+www-admin-mcp = www_admin_mcp.server:main

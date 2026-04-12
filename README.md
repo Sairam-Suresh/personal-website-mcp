@@ -1,120 +1,37 @@
-# www-admin Drafts MCP Server (Python + FastMCP)
+# www-admin MCP server
 
-This project provides a Python FastMCP server that implements only draft creation for the `www-admin` API.
-
-Scope is intentionally restricted to:
-- `POST /api/drafts/:section`
-- Blog post drafts are written to section `blog-posts`.
-
-The server does not expose publishing capabilities and rejects publish-like payloads.
-
-## What this MCP server allows
-
-- Create section-specific drafts with dedicated tools:
-  - `create_blog_post_draft`
-  - `create_projects_draft`
-  - `create_experience_draft`
-  - `create_education_draft`
-  - `create_certifications_draft`
-  - `create_achievements_draft`
-- Read active config and restrictions (`get_server_config` tool)
-
-## What this MCP server blocks
-
-- No blog publish endpoints
-- No blog update/delete endpoints
-- No years/flat creation endpoints
-- Payloads containing publish intent (for example `published: true` or `status: "published"`) are rejected
+Simple FastMCP server for the existing `www-admin` HTTP API surface.
 
 ## Install
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+pip3 install ./mcp
 ```
-
-Or install as a package:
-
-```bash
-pip install -e .
-```
-
-Install directly from Git:
-
-```bash
-pip install "git+https://github.com/<your-org>/<your-repo>.git"
-```
-
-Install from a specific branch/tag/commit:
-
-```bash
-pip install "git+https://github.com/<your-org>/<your-repo>.git@main"
-```
-
-Python requirement: 3.10+
 
 ## Run
 
-Stdio transport (common MCP usage):
-
 ```bash
-python -m www_admin_mcp.server --api-base-url http://localhost:3000 --transport stdio
+www-admin-mcp
 ```
 
-If installed as a script:
+## Environment variables
 
-```bash
-www-admin-mcp --api-base-url http://localhost:3000 --transport stdio
-```
+| Variable | Default | Purpose |
+|---|---|---|
+| `WWW_ADMIN_API_BASE_URL` | `https://localhost:3000` | Base URL for the admin API |
+| `WWW_ADMIN_API_TOKEN` | *(unset)* | Optional bearer token |
+| `WWW_ADMIN_DRAFTS_ONLY` | `false` | If true, only `/api/drafts/*` tools are allowed |
+| `WWW_ADMIN_CA_BUNDLE` | *(unset)* | Optional `.crt`/CA bundle path for TLS verification |
 
-Equivalent module invocation (works immediately after pip install):
+TLS behavior:
 
-```bash
-python -m www_admin_mcp --api-base-url http://localhost:3000 --transport stdio
-```
+- By default, it uses the **system trust store**.
+- If `WWW_ADMIN_CA_BUNDLE` is set, that certificate bundle is used instead.
 
-## API base URL behavior
+## Exposed tools
 
-- `--api-base-url https://admin.example.com` becomes `https://admin.example.com/api`
-- `--api-base-url https://admin.example.com/api` is used as-is
-
-Priority order:
-1. CLI option `--api-base-url`
-2. Environment variable `WWW_ADMIN_API_URL`
-3. Default `http://localhost:3000/api`
-
-## MCP tools
-
-- `create_blog_post_draft(title, content, excerpt?, tags?, cover_image_url?, slug_hint?)`
-- `create_projects_draft(name, short_description, details, tech_stack?, repo_url?, live_url?)`
-- `create_experience_draft(company, role, start_date, end_date?, location?, highlights?)`
-- `create_education_draft(institution, degree, field_of_study, start_year, end_year?, notes?)`
-- `create_certifications_draft(name, issuer, issue_date, credential_id?, credential_url?)`
-- `create_achievements_draft(title, description, date?, source?)`
-- `get_server_config()`
-
-Success response shape:
-
-```json
-{
-  "ok": true,
-  "api_base_url": "http://localhost:3000/api",
-  "result": {
-    "id": "new-draft-id"
-  }
-}
-```
-
-Error response shape:
-
-```json
-{
-  "ok": false,
-  "api_base_url": "http://localhost:3000/api",
-  "error": {
-    "message": "publish-like payloads are not allowed in this MCP server",
-    "status_code": 400
-  }
-}
-```
+- Drafts: `list_drafts`, `create_draft`, `update_draft`, `delete_draft`
+- Blog posts: `list_blog_posts`, `create_blog_post`, `update_blog_post`, `delete_blog_post`
+- Flat sections: `list_flat_items`, `create_flat_item`, `update_flat_item`, `delete_flat_item`
+- Year-unified sections: `list_year_items`, `create_year_item`, `update_year_item`, `delete_year_item`
+- Config: `get_server_config`
