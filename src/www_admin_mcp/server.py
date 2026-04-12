@@ -28,6 +28,11 @@ BLOCKED_PUBLISH_VALUES = {
 mcp = FastMCP("www-admin-drafts-mcp")
 _api_base_url = DEFAULT_API_BASE_URL
 
+_HTTPX_SSL_CERT_PATH = os.getenv("WWW_ADMIN_SSL_CERT") or os.getenv("WWW_ADMIN_HTTPX_SSL_CERT")
+if _HTTPX_SSL_CERT_PATH == "":
+    _HTTPX_SSL_CERT_PATH = None
+_HTTPX_VERIFY = _HTTPX_SSL_CERT_PATH if _HTTPX_SSL_CERT_PATH is not None else True
+
 @dataclass
 class ApiError(Exception):
     message: str
@@ -86,7 +91,7 @@ class AdminApiClient:
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         url = f"{self.api_base_url}{path}"
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=30.0, verify=_HTTPX_VERIFY) as client:
             response = await client.request(method, url, **kwargs)
 
         content_type = response.headers.get("content-type", "")
